@@ -1,11 +1,13 @@
-"""Reviewer agent.evaluates content quality with structured scoring."""
+"""Reviewer agent: evaluates content quality with structured scoring."""
 
 from __future__ import annotations
+
+from typing import Any, cast
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.prompts import ChatPromptTemplate
 
-from pipeline.graph.state import PipelineState, ReviewResult
+from pipeline.graph.state import Node, PipelineState, ReviewResult
 
 PROMPT = ChatPromptTemplate.from_messages([
     (
@@ -22,22 +24,22 @@ PROMPT = ChatPromptTemplate.from_messages([
 ])
 
 
-def create_reviewer(llm: BaseChatModel, score_threshold: float = 7.0):
+def create_reviewer(llm: BaseChatModel, score_threshold: float = 7.0) -> Node:
     """Return a LangGraph node that reviews drafts with a quality gate."""
     chain = PROMPT | llm.with_structured_output(ReviewResult)
 
-    async def node(state: PipelineState) -> dict:
+    async def node(state: PipelineState) -> dict[str, Any]:
         strategy = state["strategy"]
-        result = await chain.ainvoke({
+        result = cast(ReviewResult, await chain.ainvoke({
             "threshold": score_threshold,
             "strategy": strategy.model_dump_json(indent=2),
             "draft": state["draft"],
-        })
+        }))
 
-        # Enforce threshold as a guardrail.LLM scores are suggestive, not authoritative
+        # Enforce threshold as a guardrail. LLM scores are suggestive, not authoritative
         result.approved = result.score >= score_threshold
 
-        update: dict = {
+        update: dict[str, Any] = {
             "review": result,
             "status": "approved" if result.approved else "revision_needed",
             "trace": [

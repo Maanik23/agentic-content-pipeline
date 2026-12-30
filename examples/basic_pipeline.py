@@ -1,4 +1,4 @@
-"""Basic usage — run the full content pipeline end-to-end."""
+"""Basic usage: run the full content pipeline end-to-end."""
 
 import asyncio
 
@@ -8,7 +8,6 @@ from pipeline import Settings, create_pipeline
 async def main() -> None:
     settings = Settings(
         llm_provider="openai",
-        llm_model="gpt-4o",
         # Set PIPELINE_LLM_API_KEY in environment or .env file
     )
     pipeline = create_pipeline(settings)

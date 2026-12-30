@@ -1,11 +1,13 @@
-"""Writer agent:generates content drafts based on the strategy."""
+"""Writer agent: generates content drafts based on the strategy."""
 
 from __future__ import annotations
+
+from typing import Any
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.prompts import ChatPromptTemplate
 
-from pipeline.graph.state import PipelineState
+from pipeline.graph.state import Node, PipelineState
 
 PROMPT = ChatPromptTemplate.from_messages([
     (
@@ -24,18 +26,18 @@ PROMPT = ChatPromptTemplate.from_messages([
 ])
 
 
-def create_writer(llm: BaseChatModel):
+def create_writer(llm: BaseChatModel) -> Node:
     """Return a LangGraph node that drafts (or revises) content."""
     chain = PROMPT | llm
 
-    async def node(state: PipelineState) -> dict:
+    async def node(state: PipelineState) -> dict[str, Any]:
         strategy = state["strategy"]
         review = state.get("review")
 
         revision_context = ""
         if review and not review.approved:
             revision_context = (
-                f"REVISION REQUIRED:previous draft scored {review.score}/10.\n"
+                f"REVISION REQUIRED: previous draft scored {review.score}/10.\n"
                 f"Feedback: {review.feedback}\n"
                 f"Issues to fix: {', '.join(review.issues)}\n"
                 "Address every issue listed above."
