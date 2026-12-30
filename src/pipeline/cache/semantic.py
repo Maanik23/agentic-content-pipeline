@@ -50,7 +50,7 @@ class SemanticCache:
         for raw_key in keys:
             key = raw_key.decode() if isinstance(raw_key, bytes) else raw_key
             cached_bytes = await self._redis.get(f"{ns}:vec:{key}")
-            if cached_bytes is None:
+            if not isinstance(cached_bytes, bytes):
                 continue
 
             cached_vec = np.frombuffer(cached_bytes, dtype=np.float32)
