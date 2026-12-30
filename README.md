@@ -4,13 +4,13 @@
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-A multi-agent content pipeline built with **LangGraph**, **FastAPI**, and **Redis semantic caching**. Three specialized AI agents collaborate through a stateful graph to strategize, write, and review content: with automatic revision loops and optional human-in-the-loop approval.
+A multi-agent content pipeline built with **LangGraph**, **FastAPI**, and an optional **Redis semantic cache**. Three specialized AI agents collaborate through a stateful graph to strategize, write, and review content, with automatic revision loops and optional human-in-the-loop approval.
 
 ## Architecture
 
 ```mermaid
 graph TD
-    A[Client Request] --> B{Semantic Cache}
+    A[Client Request] --> B{"Semantic Cache (optional)"}
     B -->|Hit| C[Return Cached Response]
     B -->|Miss| D[Strategist Agent]
     D -->|Strategy| E[Writer Agent]
@@ -36,15 +36,15 @@ graph TD
 | **Writer** | Generates content matching the strategy; incorporates revision feedback | Raw content string |
 | **Reviewer** | Scores draft 1-10 on accuracy, tone, clarity; auto-approves above threshold | `ReviewResult` (structured) |
 
-The reviewer → writer loop runs up to 3 times (configurable), then force-accepts the best draft.
+The reviewer → writer loop runs up to 3 times (configurable), then accepts the last draft.
 
 ## Features
 
 - **Multi-Agent Pipeline**: Strategist → Writer → Reviewer with automatic revision loop
-- **Semantic Caching**: Redis-backed cosine similarity cache that deduplicates LLM calls for equivalent queries
-- **Human-in-the-Loop**: Optional interrupt gate using LangGraph checkpoints for human approval before publish
+- **Semantic Caching**: Optional Redis cache that reuses an approved result when a similar topic comes in for the same brand context
+- **Human-in-the-Loop**: Optional interrupt gate using LangGraph checkpoints for human approval before publish, when you run the pipeline from Python (see `examples/with_human_in_loop.py`)
 - **SSE Streaming**: Real-time Server-Sent Events for pipeline progress
-- **Multi-Provider**: Swap between OpenAI, Google Gemini, and Anthropic via a single env var
+- **Multi-Provider**: Swap between OpenAI, Google Gemini, and Anthropic via two env vars. Gemini and Claude need `pip install -e ".[google]"` or `".[anthropic]"`
 - **Deployment**: Docker Compose, GitHub Actions CI, structured types throughout
 
 ## Quick Start
@@ -64,6 +64,7 @@ uvicorn pipeline.api.app:create_app --factory --reload
 
 ```bash
 cp .env.example .env
+# Edit .env: add your LLM API key, set PIPELINE_ENABLE_CACHE=true to use the Redis container
 docker compose up
 ```
 
@@ -110,13 +111,14 @@ All settings are configurable via environment variables (prefix: `PIPELINE_`):
 | Variable | Default | Description |
 |---|---|---|
 | `PIPELINE_LLM_PROVIDER` | `openai` | LLM provider (`openai` / `google` / `anthropic`) |
-| `PIPELINE_LLM_MODEL` | `gpt-4o` | Model identifier |
+| `PIPELINE_LLM_MODEL` | `gpt-6-luna` | Model identifier |
 | `PIPELINE_LLM_API_KEY` | *(required)* | API key for the chosen provider |
+| `PIPELINE_ENABLE_CACHE` | `false` | Answer similar topics from Redis. Uses OpenAI embeddings |
 | `PIPELINE_REDIS_URL` | `redis://localhost:6379/0` | Redis connection string |
 | `PIPELINE_CACHE_SIMILARITY_THRESHOLD` | `0.92` | Cosine similarity threshold for cache hits |
 | `PIPELINE_MAX_REVISIONS` | `3` | Maximum writer → reviewer revision loops |
 | `PIPELINE_REVIEW_SCORE_THRESHOLD` | `7.0` | Minimum score (1-10) for auto-approval |
-| `PIPELINE_ENABLE_HITL` | `false` | Enable human-in-the-loop approval gate |
+| `PIPELINE_ENABLE_HITL` | `false` | Enable human-in-the-loop approval gate (from Python only, not through the API) |
 
 ## Development
 
@@ -124,7 +126,7 @@ All settings are configurable via environment variables (prefix: `PIPELINE_`):
 pip install -e ".[dev]"
 
 # Run tests
-pytest --cov=pipeline
+pytest --cov=pipeline                # set PIPELINE_TEST_REDIS_URL to include the Redis test
 
 # Lint & type check
 ruff check src/ tests/

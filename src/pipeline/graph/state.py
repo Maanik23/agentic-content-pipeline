@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TypedDict
+from typing import Any, Protocol, TypedDict
 
 from pydantic import BaseModel, Field
 
@@ -49,3 +49,9 @@ class PipelineState(TypedDict, total=False):
     # Observability
     status: str
     trace: list[str]
+
+
+class Node(Protocol):
+    """An agent as LangGraph calls it: reads the state, returns the fields it changed."""
+
+    async def __call__(self, state: PipelineState) -> dict[str, Any]: ...

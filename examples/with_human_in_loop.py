@@ -12,7 +12,6 @@ from pipeline import Settings, create_pipeline
 async def main() -> None:
     settings = Settings(
         llm_provider="openai",
-        llm_model="gpt-4o",
         enable_hitl=True,
     )
     pipeline = create_pipeline(settings)
@@ -39,7 +38,7 @@ async def main() -> None:
     # Phase 2: human decides
     approval = input("\nApprove this content? (y/n): ").strip().lower()
     if approval == "y":
-        # Resume the graph — executes the "finalize" node
+        # Resume the graph, which executes the "finalize" node
         final = await pipeline.ainvoke(None, config=config)
         print("\n=== Published ===")
         print(final.get("final_content", "")[:500])

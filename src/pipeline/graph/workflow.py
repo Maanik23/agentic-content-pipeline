@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from typing import Any
+
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
@@ -14,7 +17,7 @@ from pipeline.graph.state import PipelineState
 from pipeline.llm import get_llm
 
 
-def _make_review_router(max_revisions: int = 3):
+def _make_review_router(max_revisions: int = 3) -> Callable[[PipelineState], str]:
     """Create a routing function that respects the configured max_revisions."""
 
     def route(state: PipelineState) -> str:
@@ -28,7 +31,7 @@ def _make_review_router(max_revisions: int = 3):
     return route
 
 
-def _finalize(state: PipelineState) -> dict:
+def _finalize(state: PipelineState) -> dict[str, Any]:
     """Terminal node. Marks content as published."""
     return {
         "final_content": state.get("final_content", state.get("draft", "")),
@@ -37,7 +40,9 @@ def _finalize(state: PipelineState) -> dict:
     }
 
 
-def create_pipeline(settings: Settings | None = None) -> CompiledStateGraph:
+def create_pipeline(
+    settings: Settings | None = None,
+) -> CompiledStateGraph[PipelineState, None, PipelineState, PipelineState]:
     """Build and compile the multi-agent content pipeline.
 
     Returns a compiled LangGraph that can be invoked with::
@@ -72,7 +77,7 @@ def create_pipeline(settings: Settings | None = None) -> CompiledStateGraph:
     graph.add_edge("finalize", END)
 
     # --- Compile ---
-    compile_kwargs: dict = {}
+    compile_kwargs: dict[str, Any] = {}
     if settings.enable_hitl:
         compile_kwargs["checkpointer"] = MemorySaver()
         compile_kwargs["interrupt_before"] = ["finalize"]

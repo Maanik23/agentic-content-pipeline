@@ -10,7 +10,6 @@ from pipeline.graph.state import ReviewResult, Strategy
 class PipelineRequest(BaseModel):
     topic: str = Field(..., min_length=1, max_length=500)
     brand_context: str = Field(default="", max_length=2000)
-    content_type: str = Field(default="blog_post")
 
 
 class PipelineResponse(BaseModel):
