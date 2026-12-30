@@ -54,10 +54,8 @@ class SemanticCache:
                 continue
 
             cached_vec = np.frombuffer(cached_bytes, dtype=np.float32)
-            score = float(
-                np.dot(query_vec, cached_vec)
-                / (np.linalg.norm(query_vec) * np.linalg.norm(cached_vec) + 1e-8)
-            )
+            norms = float(np.linalg.norm(query_vec)) * float(np.linalg.norm(cached_vec))
+            score = float(np.dot(query_vec, cached_vec)) / (norms + 1e-8)
             if score > best_score:
                 best_score, best_key = score, key
 
